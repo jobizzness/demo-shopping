@@ -3,22 +3,17 @@ import { useParams } from 'react-router-dom';
 import { getProduct } from '../services/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
-
-interface Product {
-  _id: string;
-  name: string;
-  description: string;
-  price: number;
-  category: string;
-  imageUrl: string;
-  stock: number;
-  featured: boolean;
-}
+import { useCart } from '../context/CartContext';
+import { Product } from '../types/product';
+import { ShoppingCart } from 'lucide-react';
+import { Skeleton } from '../components/ui/skeleton';
 
 export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { addItem } = useCart();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  const [addedToCart, setAddedToCart] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -41,7 +36,29 @@ export default function ProductDetailPage() {
   };
 
   if (loading) {
-    return <div className="text-center py-8">Loading product...</div>;
+    return (
+      <div className="max-w-4xl mx-auto space-y-6">
+        <Card>
+          <CardHeader>
+            <Skeleton className="aspect-video w-full mb-4" />
+            <Skeleton className="h-9 w-3/4 mb-2" />
+            <Skeleton className="h-6 w-1/3" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+            <div className="flex items-center justify-between pt-4 border-t">
+              <div>
+                <Skeleton className="h-10 w-32 mb-2" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              <Skeleton className="h-12 w-36" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   if (!product) {
@@ -52,8 +69,12 @@ export default function ProductDetailPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <Card>
         <CardHeader>
-          <div className="aspect-video bg-muted rounded-md mb-4 flex items-center justify-center">
-            <span className="text-muted-foreground">Product Image</span>
+          <div className="aspect-video bg-muted rounded-md mb-4 overflow-hidden">
+            <img
+              src={product.imageUrl}
+              alt={product.name}
+              className="w-full h-full object-cover"
+            />
           </div>
           <CardTitle className="text-3xl">{product.name}</CardTitle>
           <CardDescription className="text-lg">{product.category}</CardDescription>
@@ -67,7 +88,18 @@ export default function ProductDetailPage() {
                 Stock: {product.stock} available
               </p>
             </div>
-            <Button size="lg">Add to Cart</Button>
+            <Button
+              size="lg"
+              onClick={() => {
+                addItem(product);
+                setAddedToCart(true);
+                setTimeout(() => setAddedToCart(false), 2000);
+              }}
+              disabled={product.stock === 0}
+            >
+              <ShoppingCart className="mr-2 h-5 w-5" />
+              {addedToCart ? 'Added!' : product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
+            </Button>
           </div>
         </CardContent>
       </Card>
